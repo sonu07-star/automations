@@ -1,0 +1,26 @@
+name: Keep Forecast Wallet Awake
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    name: Ping live health endpoint
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      KEEPALIVE_URL: https://forecastwallet.com/api/health
+    steps:
+      - name: Request health check
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Pinging ${KEEPALIVE_URL}"
+          http_code="$(curl -L -sS --max-time 25 -o /tmp/forecast-health.json -w "%{http_code}" "${KEEPALIVE_URL}")"
+          echo "HTTP ${http_code}"
+          cat /tmp/forecast-health.json || true
+          if [ "${http_code}" -lt 200 ] || [ "${http_code}" -ge 400 ]; then
+            exit 1
+          fi
